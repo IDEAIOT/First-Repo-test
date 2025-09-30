@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Almacén</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #f1f1f1;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+        }
+        .tab.active {
+            background: #2c3e50;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1a2530;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .search-container {
+            margin-bottom: 20px;
+        }
+        .search-container input {
+            width: 70%;
+            margin-right: 10px;
+        }
+        .search-container button {
+            width: 28%;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .grid-item {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            background-color: #f9f9f9;
+        }
+        .grid-item:hover {
+            background-color: #e9e9e9;
+        }
+        .grid-item.occupied {
+            background-color: #ffcccc;
+        }
+        .grid-item.selected {
+            background-color: #b3e0ff;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            text-align: center;
+            background: white;
+            padding: 15px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            width: 23%;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        #location-details {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sistema de Gestión de Almacén</h1>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard">Dashboard</div>
+            <div class="tab" data-tab="productos">Productos</div>
+            <div class="tab" data-tab="ubicaciones">Ubicaciones</div>
+            <div class="tab" data-tab="mapa">Mapa del Almacén</div>
+        </div>
+        
+        <!-- Dashboard -->
+        <div class="tab-content active" id="dashboard">
+            <h2>Resumen del Almacén</h2>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <h3>Total Productos</h3>
+                    <div class="stat-number" id="total-productos">0</div>
+                </div>
+                <div class="stat-box">
+                    <h3>Ubicaciones</h3>
+                    <div class="stat-number" id="total-ubicaciones">36</div>
+                </div>
+                <div class="stat-box">
+                    <h3>Ocupación</h3>
+                    <div class="stat-number" id="ocupacion">0%</div>
+                </div>
+                <div class="stat-box">
+                    <h3>Productos Bajos</h3>
+                    <div class="stat-number" id="productos-bajos">0</div>
+                </div>
+            </div>
+            
+            <div class="search-container">
+                <h3>Búsqueda Rápida</h3>
+                <input type="text" id="quick-search" placeholder="Buscar producto por nombre o código">
+                <button onclick="buscarProducto()">Buscar</button>
+            </div>
+            
+            <h3>Productos Recientes</h3>
+            <table id="productos-recientes">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Ubicación</th>
+                        <th>Cantidad</th>
+                        <th>Última Actualización</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Los datos se cargarán dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Productos -->
+        <div class="tab-content" id="productos">
+            <h2>Gestión de Productos</h2>
+            
+            <div class="form-group">
+                <h3>Añadir Nuevo Producto</h3>
+                <div class="form-group">
+                    <label for="codigo">Código del Producto:</label>
+                    <input type="text" id="codigo" placeholder="Ej. PRD001">
+                </div>
+                <div class="form-group">
+                    <label for="nombre">Nombre del Producto:</label>
+                    <input type="text" id="nombre" placeholder="Ej. Televisor LED 50'">
+                </div>
+                <div class="form-group">
+                    <label for="categoria">Categoría:</label>
+                    <select id="categoria">
+                        <option value="">Seleccionar categoría</option>
+                        <option value="electronica">Electrónica</option>
+                        <option value="hogar">Hogar</option>
+                        <option value="alimentos">Alimentos</option>
+                        <option value="ropa">Ropa</option>
+                        <option value="herramientas">Herramientas</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cantidad">Cantidad:</label>
+                    <input type="number" id="cantidad" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="ubicacion">Ubicación:</label>
+                    <select id="ubicacion">
+                        <option value="">Seleccionar ubicación</option>
+                        <!-- Las ubicaciones se cargarán dinámicamente -->
+                    </select>
+                </div>
+                <button onclick="agregarProducto()">Guardar Producto</button>
+            </div>
+            
+            <h3>Lista de Productos</h3>
+            <div class="search-container">
+                <input type="text" id="buscar-producto" placeholder="Buscar producto">
+                <button onclick="filtrarProductos()">Buscar</button>
+            </div>
+            
+            <table id="tabla-productos">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Cantidad</th>
+                        <th>Ubicación</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Los datos se cargarán dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Ubicaciones -->
+        <div class="tab-content" id="ubicaciones">
+            <h2>Gestión de Ubicaciones</h2>
+            
+            <div class="form-group">
+                <h3>Añadir Nueva Ubicación</h3>
+                <div class="form-group">
+                    <label for="codigo-ubicacion">Código de Ubicación:</label>
+                    <input type="text" id="codigo-ubicacion" placeholder="Ej. A01">
+                </div>
+                <div class="form-group">
+                    <label for="zona">Zona:</label>
+                    <select id="zona">
+                        <option value="">Seleccionar zona</option>
+                        <option value="A">Zona A</option>
+                        <option value="B">Zona B</option>
+                        <option value="C">Zona C</option>
+                        <option value="D">Zona D</option>
+                        <option value="E">Zona E</option>
+                        <option value="F">Zona F</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="estante">Estante:</label>
+                    <input type="number" id="estante" min="1" max="10" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="nivel">Nivel:</label>
+                    <input type="number" id="nivel" min="1" max="5" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="capacidad">Capacidad (m³):</label>
+                    <input type="number" id="capacidad" min="0.1" step="0.1" value="1.0">
+                </div>
+                <button onclick="agregarUbicacion()">Guardar Ubicación</button>
+            </div>
+            
+            <h3>Lista de Ubicaciones</h3>
+            <div class="search-container">
+                <input type="text" id="buscar-ubicacion" placeholder="Buscar ubicación">
+                <button onclick="filtrarUbicaciones()">Buscar</button>
+            </div>
+            
+            <table id="tabla-ubicaciones">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Zona</th>
+                        <th>Estante</th>
+                        <th>Nivel</th>
+                        <th>Capacidad</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Los datos se cargarán dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Mapa del Almacén -->
+        <div class="tab-content" id="mapa">
+            <h2>Mapa del Almacén</h2>
+            <p>Haga clic en una ubicación para ver más detalles.</p>
+            
+            <div class="grid-container" id="warehouse-map">
+                <!-- El mapa se generará dinámicamente -->
+            </div>
+            
+            <div id="location-details">
+                <h3>Detalles de la ubicación</h3>
+                <p>Seleccione una ubicación en el mapa para ver los detalles.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para editar producto -->
+    <div id="modal-editar-producto" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Editar Producto</h2>
+            <div class="form-group">
+                <label for="edit-codigo">Código del Producto:</label>
+                <input type="text" id="edit-codigo" readonly>
+            </div>
+            <div class="form-group">
+                <label for="edit-nombre">Nombre del Producto:</label>
+                <input type="text" id="edit-nombre">
+            </div>
+            <div class="form-group">
+                <label for="edit-categoria">Categoría:</label>
+                <select id="edit-categoria">
+                    <option value="electronica">Electrónica</option>
+                    <option value="hogar">Hogar</option>
+                    <option value="alimentos">Alimentos</option>
+                    <option value="ropa">Ropa</option>
+                    <option value="herramientas">Herramientas</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="edit-cantidad">Cantidad:</label>
+                <input type="number" id="edit-cantidad" min="0">
+            </div>
+            <div class="form-group">
+                <label for="edit-ubicacion">Ubicación:</label>
+                <select id="edit-ubicacion">
+                    <!-- Las ubicaciones se cargarán dinámicamente -->
+                </select>
+            </div>
+            <button onclick="actualizarProducto()">Actualizar Producto</button>
+        </div>
+    </div>
+    
+    <script>
+        // Datos de ejemplo para inicializar
+        let productos = [];
+        let ubicaciones = [];
+        
+        // Generar ubicaciones de ejemplo
+        function generarUbicacionesEjemplo() {
+            const zonas = ['A', 'B', 'C', 'D', 'E', 'F'];
+            
+            for (let zona of zonas) {
+                for (let estante = 1; estante <= 6; estante++) {
+                    const codigo = `${zona}${estante < 10 ? '0' + estante : estante}`;
+                    ubicaciones.push({
+                        codigo: codigo,
+                        zona: zona,
+                        estante: estante,
+                        nivel: Math.floor(Math.random() * 5) + 1,
+                        capacidad: parseFloat((Math.random() * 5 + 1).toFixed(1)),
+                        ocupado: false,
+                        productos: []
+                    });
+                }
+            }
+        }
+        
+        // Función para generar productos de ejemplo
+        function generarProductosEjemplo() {
+            const categorias = ['electronica', 'hogar', 'alimentos', 'ropa', 'herramientas'];
+            const nombresProductos = [
+                'Televisor LED', 'Laptop', 'Refrigerador', 'Lavadora', 
+                'Microondas', 'Licuadora', 'Sartén', 'Ollas', 
+                'Arroz', 'Frijoles', 'Aceite', 'Azúcar', 
+                'Camiseta', 'Pantalón', 'Zapatos', 'Chaqueta',
+                'Martillo', 'Destornillador', 'Sierra', 'Taladro'
+            ];
+            
+            for (let i = 0; i < 10; i++) {
+                const categoria = categorias[Math.floor(Math.random() * categorias.length)];
+                const nombre = nombresProductos[Math.floor(Math.random() * nombresProductos.length)];
+                const codigo = `PRD${(i + 1).toString().padStart(3, '0')}`;
+                const cantidad = Math.floor(Math.random() * 50) + 1;
+                const ubicacionIndex = Math.floor(Math.random() * ubicaciones.length);
+                const ubicacion = ubicaciones[ubicacionIndex].codigo;
+                
+                productos.push({
+                    codigo: codigo,
+                    nombre: nombre,
+                    categoria: categoria,
+                    cantidad: cantidad,
+                    ubicacion: ubicacion,
+                    fecha: new Date().toISOString().split('T')[0]
+                });
+                
+                // Marcar la ubicación como ocupada
+                ubicaciones[ubicacionIndex].ocupado = true;
+                ubicaciones[ubicacionIndex].productos.push(codigo);
+            }
+        }
+        
+        // Inicializar la aplicación
+        function inicializar() {
+            generarUbicacionesEjemplo();
+            generarProductosEjemplo();
+            actualizarSelectUbicaciones();
+            cargarProductos();
+            cargarUbicaciones();
+            cargarProductosRecientes();
+            actualizarEstadisticas();
+            generarMapaAlmacen();
+        }
+        
+        // Cambiar entre pestañas
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                this.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Actualizar las opciones del select de ubicaciones
+        function actualizarSelectUbicaciones() {
+            const selects = ['ubicacion', 'edit-ubicacion'];
+            
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Seleccionar ubicación</option>';
+                
+                ubicaciones.forEach(ubicacion => {
+                    const option = document.createElement('option');
+                    option.value = ubicacion.codigo;
+                    option.textContent = `${ubicacion.codigo} (Zona ${ubicacion.zona}, Estante ${ubicacion.estante}, Nivel ${ubicacion.nivel})`;
+                    select.appendChild(option);
+                });
+            });
+        }
+        
+        // Cargar productos en la tabla
+        function cargarProductos() {
+            const tbody = document.querySelector('#tabla-productos tbody');
+            tbody.innerHTML = '';
+            
+            productos.forEach(producto => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${producto.codigo}</td>
+                    <td>${producto.nombre}</td>
+                    <td>${traducirCategoria(producto.categoria)}</td>
+                    <td>${producto.cantidad}</td>
+                    <td>${producto.ubicacion}</td>
+                    <td>
+                        <button onclick="editarProducto('${producto.codigo}')">Editar</button>
+                        <button onclick="eliminarProducto('${producto.codigo}')">Eliminar</button>
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Cargar ubicaciones en la tabla
+        function cargarUbicaciones() {
+            const tbody = document.querySelector('#tabla-ubicaciones tbody');
+            tbody.innerHTML = '';
+            
+            ubicaciones.forEach(ubicacion => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${ubicacion.codigo}</td>
+                    <td>${ubicacion.zona}</td>
+                    <td>${ubicacion.estante}</td>
+                    <td>${ubicacion.nivel}</td>
+                    <td>${ubicacion.capacidad} m³</td>
+                    <td>${ubicacion.ocupado ? 'Ocupado' : 'Disponible'}</td>
+                    <td>
+                        <button onclick="verDetallesUbicacion('${ubicacion.codigo}')">Detalles</button>
+                        <button onclick="eliminarUbicacion('${ubicacion.codigo}')">Eliminar</button>
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Cargar productos recientes en la tabla del dashboard
+        function cargarProductosRecientes() {
+            const tbody = document.querySelector('#productos-recientes tbody');
+            tbody.innerHTML = '';
+            
+            // Ordenar productos por fecha (más recientes primero)
+            const productosRecientes = [...productos].sort((a, b) => {
+                return new Date(b.fecha) - new Date(a.fecha);
+            }).slice(0, 5);
+            
+            productosRecientes.forEach(producto => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${producto.codigo}</td>
+                    <td>${producto.nombre}</td>
+                    <td>${producto.ubicacion}</td>
+                    <td>${producto.cantidad}</td>
+                    <td>${producto.fecha}</td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Actualizar estadísticas del dashboard
+        function actualizarEstadisticas() {
+            document.getElementById('total-productos').textContent = productos.length;
+            document.getElementById('total-ubicaciones').textContent = ubicaciones.length;
+            
+            // Calcular ocupación
+            const ubicacionesOcupadas = ubicaciones.filter(u => u.ocupado).length;
+            const porcentajeOcupacion = Math.round((ubicacionesOcupadas / ubicaciones.length) * 100);
+            document.getElementById('ocupacion').textContent = `${porcentajeOcupacion}%`;
+            
+            // Calcular productos con inventario bajo (menos de 10 unidades)
+            const productosBajos = productos.filter(p => p.cantidad < 10).length;
+            document.getElementById('productos-bajos').textContent = productosBajos;
+        }
+        
+        // Generar mapa del almacén
+        function generarMapaAlmacen() {
+            const map = document.getElementById('warehouse-map');
+            map.innerHTML = '';
+            
+            ubicaciones.forEach(ubicacion => {
+                const gridItem = document.createElement('div');
+                gridItem.className = `grid-item ${ubicacion.ocupado ? 'occupied' : ''}`;
+                gridItem.textContent = ubicacion.codigo;
+                gridItem.setAttribute('data-codigo', ubicacion.codigo);
+                gridItem.addEventListener('click', () => mostrarDetallesUbicacion(ubicacion.codigo));
+                
+                map.appendChild(gridItem);
+            });
+        }
+        
+        // Mostrar detalles de ubicación en el mapa
+        function mostrarDetallesUbicacion(codigo) {
+            const ubicacion = ubicaciones.find(u => u.codigo === codigo);
+            if (!ubicacion) return;
+            
+            // Resaltar la ubicación seleccionada
+            document.querySelectorAll('.grid-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            document.querySelector(`.grid-item[data-codigo="${codigo}"]`).classList.add('selected');
+            
+            // Mostrar detalles
+            const detailsDiv = document.getElementById('location-details');
+            let productosEnUbicacion = productos.filter(p => p.ubicacion === codigo);
+            
+            let html = `
+                <h3>Ubicación: ${ubicacion.codigo}</h3>
+                <p><strong>Zona:</strong> ${ubicacion.zona}</p>
+                <p><strong>Estante:</strong> ${ubicacion.estante}</p>
+                <p><strong>Nivel:</strong> ${ubicacion.nivel}</p>
+                <p><strong>Capacidad:</strong> ${ubicacion.capacidad} m³</p>
+                <p><strong>Estado:</strong> ${ubicacion.ocupado ? 'Ocupado' : 'Disponible'}</p>
+            `;
+            
+            if (productosEnUbicacion.length > 0) {
+                html += `
+                    <h4>Productos en esta ubicación:</h4>
+                    <ul>
+                `;
+                
+                productosEnUbicacion.forEach(producto => {
+                    html += `<li>${producto.nombre} (${producto.codigo}) - ${producto.cantidad} unidades</li>`;
+                });
+                
+                html += `</ul>`;
+            } else {
+                html += `<p>No hay productos asignados a esta ubicación.</p>`;
+            }
+            
+            detailsDiv.innerHTML = html;
+        }
+        
+        // Agregar nuevo producto
+        function agregarProducto() {
+            const codigo = document.getElementById('codigo').value;
+            const nombre = document.getElementById('nombre').value;
+            const categoria = document.getElementById('categoria').value;
+            const cantidad = parseInt(document.getElementById('cantidad').value);
+            const ubicacion = document.getElementById('ubicacion').value;
+            
+            if (!codigo || !nombre || !categoria || isNaN(cantidad) || !ubicacion) {
+                alert('Por favor, complete todos los campos');
+                return;
+            }
+            
+            // Verificar si el código ya existe
+            if (productos.some(p => p.codigo === codigo)) {
+                alert('El código del producto ya existe');
+                return;
+            }
+            
+            // Agregar nuevo producto
+            const nuevoProducto = {
+                codigo: codigo,
+                nombre: nombre,
+                categoria: categoria,
+                cantidad: cantidad,
+                ubicacion: ubicacion,
+                fecha: new Date().toISOString().split('T')[0]
+            };
+            
+            productos.push(nuevoProducto);
+            
+            // Actualizar la ubicación como ocupada
+            const ubicacionIndex = ubicaciones.findIndex(u => u.codigo === ubicacion);
+            if (ubicacionIndex !== -1) {
+                ubicaciones[ubicacionIndex].ocupado = true;
+                ubicaciones[ubicacionIndex].productos.push(codigo);
+            }
+            
+            // Actualizar interfaz
+            cargarProductos();
+            cargarUbicaciones();
+            cargarProductosRecientes();
+            actualizarEstadisticas();
+            generarMapaAlmacen();
+            
+            // Limpiar formulario
+            document.getElementById('codigo').value = '';
+            document.getElementById('nombre').value = '';
+            document.getElementById('categoria').value = '';
+            document.getElementById('cantidad').value = '0';
+            document.getElementById('ubicacion').value = '';
+            
+            alert('Producto agregado correctamente');
+        }
+        
+        // Agregar nueva ubicación
+        function agregarUbicacion() {
+            const codigo = document.getElementById('codigo-ubicacion').value;
+            const zona = document.getElementById('zona').value;
+            const estante = parseInt(document.getElementById('estante').value);
+            const nivel = parseInt(document.getElementById('nivel').value);
+            const capacidad = parseFloat(document.getElementById('capacidad').value);
+            
+            if (!codigo || !zona || isNaN(estante) || isNaN(nivel) || isNaN(capacidad)) {
+                alert('Por favor, complete todos los campos');
+                return;
+            }
+            
+            // Verificar si el código ya existe
+            if (ubicaciones.some(u => u.codigo === codigo)) {
+                alert('El código de ubicación ya existe');
+                return;
+            }
+            
+            // Agregar nueva ubicación
+            const nuevaUbicacion = {
+                codigo: codigo,
+                zona: zona,
+                estante: estante,
+                nivel: nivel,
+                capacidad: capacidad,
+                ocupado: false,
+                productos: []
+            };
+            
+            ubicaciones.push(nuevaUbicacion);
+            
+            // Actualizar interfaz
+            cargarUbicaciones();
+            actualizarSelectUbicaciones();
+            actualizarEstadisticas();
+            generarMapaAlmacen();
+            
+            // Limpiar formulario
+            document.getElementById('codigo-ubicacion').value = '';
+            document.getElementById('zona').value = '';
+            document.getElementById('estante').value = '1';
+            document.getElementById('nivel').value = '1';
+            document.getElementById('capacidad').value = '1.0';
+            
+            alert('Ubicación agregada correctamente');
+        }
+        
+        // Editar producto
+        function editarProducto(codigo) {
+            const producto = productos.find(p => p.codigo === codigo);
+            if (!producto) return;
+            
+            // Llenar el formulario modal
+            document.getElementById('edit-codigo').value = producto.codigo;
+            document.getElementById('edit-nombre').value = producto.nombre;
+            document.getElementById('edit-categoria').value = producto.categoria;
+            document.getElementById('edit-cantidad').value = producto.cantidad;
+            document.getElementById('edit-ubicacion').value = producto.ubicacion;
+            
+            // Abrir modal
+            document.getElementById('modal-editar-producto').style.display = 'block';
+        }
+        
+        // Actualizar producto después de editar
+        function actualizarProducto() {
+            const codigo = document.getElementById('edit-codigo').value;
+            const nombre = document.getElementById('edit-nombre').value;
+            const categoria = document.getElementById('edit-categoria').value;
+            const cantidad = parseInt(document.getElementById('edit-cantidad').value);
+            const nuevaUbicacion = document.getElementById('edit-ubicacion').value;
+            
+            const productoIndex = productos.findIndex(p => p.codigo === codigo);
+            if (productoIndex === -1) return;
+            
